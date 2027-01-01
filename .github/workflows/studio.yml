@@ -1,0 +1,52 @@
+name: Tarnfield checks
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: Call both Studio agents on the fixed benchmark (7 requests, uses Lyzr credits)
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: tarnfield-studio
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch public source at the selected commit
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify rules, captured outputs and API transport with fixtures
+        run: |
+          node --version
+          node --test tests/*.mjs
+          node scripts/lyzr.mjs
+      - name: Run seven live requests and report aggregate counts only
+        if: inputs.live
+        env:
+          LYZR_API_KEY: ${{ secrets.LYZR_API_KEY }}
+        run: |
+          set -eu
+          trap 'rm -f studio-latest.json' EXIT
+          node scripts/lyzr.mjs --live
+          node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs'
+          const data=JSON.parse(readFileSync('studio-latest.json'))
+          const rows=['## Lyzr Studio • 35 synthetic cases','', '| Measure | Original | Retest |','|---|---:|---:|']
+          for (const key of ['count','flagMatches','exactSpans','routeMatches','extraHolds','tooLow','tooHigh','missedHolds','flagBypasses']) {
+            const values=[data.baseline[key],data.diagnostic[key]]
+            if(!values.every(Number.isInteger))throw Error('Invalid aggregate')
+            rows.push('| '+key+' | '+values.join(' | ')+' |')
+          }
+          rows.push('','Execution success only indicates a completed run. Inspect under-referrals and missed holds separately.')
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,rows.join('\n')+'\n')
+          JS
