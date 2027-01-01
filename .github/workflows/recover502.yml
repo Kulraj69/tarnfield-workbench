@@ -1,0 +1,35 @@
+name: Tarnfield 502 recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tarnfield-studio
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch public source
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Offline contract and safety tests
+        run: node --test tests/*.mjs
+      - name: Retry only failed batch X131 through X135
+        env:
+          LYZR_API_KEY: ${{ secrets.LYZR_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {evaluate} from './scripts/paired.mjs'
+          import {suite} from './dist/bench200.mjs'
+          import {credentials} from './scripts/lyzr.mjs'
+          const s=await evaluate(suite.slice(130,135),credentials(),r=>console.log('PAIR_ROW '+JSON.stringify(r)))
+          console.log('PAIR_SCORE retry',JSON.stringify(s))
+          if(s.valid!==5)process.exitCode=1
+          JS
