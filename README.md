@@ -1,5 +1,11 @@
 # Tarnfield Workbench
 
+## Expanded 200-case experiment
+
+[Interactive report](https://kulraj69.github.io/tarnfield-workbench/benchmark200.html) · [Actual live workflow](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53141122848) · [Method and limitations](BENCH200.md)
+
+All 200 synthetic cases returned valid output from both Studio agents. Raw routing matched 116/200 (58%); protected routing matched 117/200 (58.5%). Raw responses produced one under-referral and zero missed mandatory holds; the independent structured-document guard caught the under-referral, leaving zero of those errors on these specific fixtures. The protected system still made 70 extra holds and 13 over-referrals. This is insufficient for autonomous routing. Case X078 wrongly recommended senior instead of chief for $50,299,998. Case X001 used a wrong TIV in its rationale despite a correct route. The independent guard is evaluated on trusted structured synthetic sources, and arbitrary document extraction is outside this study. All 33 offline software tests passed. Earlier 35-case results are preserved separately.
+
 A broker submits two documents that agree on $9.41M. Two locations disagree by $550,000 apiece. The first screen asks the assistant to resolve the discrepancy while both documents and the broker thread are in front of them.
 
 This is a synthetic, single-browser product prototype for commercial property and general liability (GL) intake. No real submissions, credentials, third-party agent endpoints or outbound messages are needed.
