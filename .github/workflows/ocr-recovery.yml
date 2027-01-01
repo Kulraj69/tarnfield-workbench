@@ -1,0 +1,36 @@
+name: OCR batch recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tarnfield-studio
+  cancel-in-progress: false
+jobs:
+  studio:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Verify benchmark source
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum -c scans.sha256
+          node --test tests/*.mjs
+      - name: Run Studio reader and reviewer
+        env:
+          LYZR_API_KEY: ${{ secrets.LYZR_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs'
+          import {credentials} from './scripts/lyzr.mjs'
+          import {evaluate} from './scripts/triage.mjs'
+          const cases=JSON.parse(readFileSync('dist/fresh.json')).slice(140,145)
+          const s=await evaluate(cases,credentials(),r=>console.log('LIVE_ROW '+JSON.stringify(r)))
+          console.log('LIVE_SCORE recovery',JSON.stringify(s))
+          if(s.valid!==5)process.exitCode=1
+          JS
