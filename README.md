@@ -1,6 +1,26 @@
 # Tarnfield Workbench
 
-## Expanded 200-case experiment
+## Paired rerun · 200 fixed synthetic submissions
+
+[Compare both decisions on every file](https://kulraj69.github.io/tarnfield-workbench/normalized.html) · [Studio run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53142533777) · [Responses](dist/normalized-result.json) · [Runner](scripts/normalized.mjs)
+
+| Outcome | Original final | New assisted reviewer | New final |
+| --- | ---: | ---: | ---: |
+| Exact route | 117 | 194 | 178 |
+| Extra hold | 70 | 4 | 21 |
+| Missed hold | 0 | 0 | 0 |
+| Under-referral | 0 | 0 | 0 |
+| Over-referral | 13 | 2 | 1 |
+
+200 valid response pairs after retries on batches starting X041 and X061. Reader flags matched 162/200 and quotes matched 186/200. Of 70 previous extra holds, 51 now reach the correct signer and 19 remain. Two additional files were held (X018 and X075). Of the 21 extra holds, four came directly from reviewer holds, 15 more had non-clear reader flags and the last two failed quote checks. X077 still gets chief instead of senior at exactly $50M. X078 now correctly gets chief above $50M. These results support human review only.
+
+The reader gets only original text with the baseline prompt. Code reconciles site values and computes threshold comparisons before the reviewer sees the compact facts and reader flag. The same final gate checks source quotations, required evidence and minimum authority. These checks share source logic with preprocessing. No expected labels are passed to Studio. The workflow uses 20 batches of ten, retries malformed outputs at most twice and fails on incomplete coverage.
+
+Two interim results remain available. [Computed notes sent to both agents](dist/summary-trial.json) produced only 30 verbatim quotes and 86 extra holds. [A shorter reader instruction](dist/first-attempt.json) returned only 150 valid pairs. No responses from those trials were spliced into the final run.
+
+Run `node --test tests/*.mjs` to check the saved comparison offline. The owner can launch **Tarnfield normalized 200** with the existing Studio secret. The browser replays saved data. This is one rerun on known templates used during development. It cannot establish performance on unseen broker documents, and matching a route does not establish that the rationale was correct.
+
+## Original 200-case experiment
 
 [Interactive report](https://kulraj69.github.io/tarnfield-workbench/benchmark200.html) · [Actual live workflow](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53141122848) · [Method and limitations](BENCH200.md)
 
