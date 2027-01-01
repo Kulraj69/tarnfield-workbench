@@ -1,0 +1,6 @@
+.env
+.env.*
+studio-latest.json
+*.log
+.DS_Store
+__pycache__/
