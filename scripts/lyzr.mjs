@@ -11,7 +11,7 @@ export function credentials(env=process.env){
 export async function callStudio(rows,stage,config,first,variant=false,transport=fetch){
  const agent_id=config.ids[stage-1],session_id=agent_id+'-'+crypto.randomUUID()
  if(stage===2)validate(rows,first,1)
- const message=(variant?protocol:'')+rows.map(([id,t],i)=>[id,...(stage===2?[first[i].flag]:[]),t].join(' | ')).join('\n')
+ const message=(typeof variant==='string'?variant:variant?protocol:'')+rows.map(([id,t],i)=>[id,...(stage===2?[first[i].flag]:[]),t].join(' | ')).join('\n')
  const res=await transport(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(60000),headers:{'content-type':'application/json','x-api-key':config.key},body:JSON.stringify({agent_id,session_id,message,user_id:'tarnfield-synthetic@example.com'})}).catch(()=>{throw Error('Studio transport failed or timed out')})
  if(!res.ok)throw Error('Studio returned HTTP '+res.status)
  try{
