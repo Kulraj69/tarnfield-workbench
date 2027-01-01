@@ -1,5 +1,34 @@
 # Tarnfield Workbench
 
+## Document benchmark · 400 synthetic submissions
+
+[Compare decisions and download individual files](https://kulraj69.github.io/tarnfield-workbench/paired.html) · [Source archive](packets.zip) · [Extracted fields](dist/fresh.json) · [First run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53143454108) · [Retest](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53143824089) · [Five-case recovery](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53175348862)
+
+Each set has 100 mandatory holds and 100 submissions ready for a human signer. These are final decisions after safeguards.
+
+| Cohort | Valid pairs | Exact / 200 | Extra holds | Missed holds | Too low | Too high |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original baseline | 200 | 178 | 21 | 0 | 0 | 1 |
+| Original first attempt | 190 | 160 | 39 | 0 | 0 | 1 |
+| Original retest with recovery | 200 | 196 | 3 | 0 | 0 | 1 |
+| New documents, first unseen pass | 200 | 168 | 31 | 0 | 0 | 1 |
+| Same documents after changes | 200 | 180 | 18 | 0 | 0 | 2 |
+
+All 21 baseline extra holds reached the correct signer on retest. X192, X193 and X194 became new extra holds. X157 went too high. The original reviewer alone missed 16 mandatory holds and under-referred once on retest. On the document retest it missed three holds and under-referred nine times. The unchanged final checks caught all 29 errors. Keep the review gate and human sign-off.
+
+### Run integrity
+
+Both full workflows reported failures. On the [first pass](dist/paired-trial.json), X061–X070 failed reader validation and defaulted to a hold, which can match a required hold. On [retest](dist/paired-result.json), the reviewer returned HTTP 502 for X131–X135. Before recovery the original set had 195 pairs, 192 exact and seven extra holds. Only that failed batch was rerun through both agents with unchanged logic. The retest JSON keeps the original five records under `failedBatch` and the retry ID under `recoveryRun`. The browser replays saved responses.
+
+### Method and limits
+
+- [Initial prompts, tests and extractor](https://github.com/Kulraj69/tarnfield-workbench/tree/773f0b3814f302190258684b48aaf2aaf3218938) were committed before generation. Only the first document pass was unseen. A random seed generated five variants in each of 40 scenario families. Labels come from planted conditions and stay out of agent inputs.
+- Each packet includes a submission PDF, a history PDF, an Excel workbook and an account reference. Fields, page breaks, obsolete tabs, site order, currencies, dates and broker instructions vary. These are generated text documents on known layouts. No OCR or production claims.
+- Python reads the files. Archive and extraction hashes matched across local and GitHub runs. All 200 parsed. Matching hashes establish reproducibility only.
+- First pass used source text and computed checks in batches of ten. On retest, code determines completeness before Studio. The reader sees selected source fields and a site reconciliation summary on complete cases. The reviewer gets facts, referral indicators and the reader flag. Batch size fell to five. Preprocessing and safeguards share structured logic. Verbatim evidence alone cannot validate the reasoning.
+
+Run `node --test tests/*.mjs` for offline checks. To repeat extraction, install `pypdf==6.2.0 openpyxl==3.1.5` and run `python scripts/extract.py` from the repository root. Use the frozen archive for exact replay. The [generator](scripts/make_packets.py) uses reportlab and openpyxl and overwrites packets.zip, with timestamps that change archive bytes. Run it in a separate directory. The owner can dispatch Tarnfield paired 400 on main for a fresh paid-credit Studio evaluation.
+
 ## Paired rerun · 200 fixed synthetic submissions
 
 [Compare both decisions on every file](https://kulraj69.github.io/tarnfield-workbench/normalized.html) · [Studio run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53142533777) · [Responses](dist/normalized-result.json) · [Runner](scripts/normalized.mjs)
@@ -89,3 +118,4 @@ Optional synthetic regeneration requires Python with reportlab and openpyxl. Run
 ## Before any pilot
 
 Agree the guide, referral policy and late-arrival cutoff with underwriting. Validate extraction on unseen layouts with independently adjudicated labels. Use authenticated server roles and versioned source storage with access logging, retention and review. Integrate a read-only mailbox and shadow client adapter first. Halt on any falsely verified insured value, skipped mandatory referral, unauthorized action or missing evidence record. Assess total work across assistants and underwriters as well as response time.
+
