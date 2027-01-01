@@ -30,3 +30,30 @@ test('reader sees exact originals, reviewer gets verified amounts, no labels pas
  })
  assert.equal(n,40);assert.equal(r.summary.secondReturned,200)
 })
+test('computed prose cannot substitute for a source quotation',()=>{
+ const item=suite[0], id=item.id
+ const reviewer={id,route:'UW'}
+ for(const evidence of ['',normalize(item.packet),'Sites reconciled by ID and field.']){
+  assert.equal(gate(item,{id,flag:'CLEAR',evidence},reviewer).final,'HOLD')
+ }
+ const reader={id,flag:'CLEAR',evidence:item.packet.docs.note}
+ assert.equal(gate(item,reader,reviewer).final,'UW')
+ assert.equal(gate(item,reader,{id,route:'HOLD'}).final,'HOLD')
+ assert.equal(gate(item,{...reader,flag:'UNCLEAR'},reviewer).final,'HOLD')
+})
+test('threshold comparisons respect inclusive signer limits',()=>{
+ for(const [i,ten,fifty] of [[14,true,false],[15,false,false],[16,true,false],[17,true,true]]){
+  assert.ok(normalize(suite[i].packet).includes('over 10M '+ten+', over 50M '+fifty))
+ }
+})
+test('malformed batches stop after three attempts and never fabricate a route',async()=>{
+ let calls=0
+ const result=await evaluate({key:'test-only-key',ids:['reader','reviewer']},async()=>{
+  calls++
+  return Response.json({response:'[]'})
+ })
+ assert.equal(calls,60)
+ assert.equal(result.summary.secondReturned,0)
+ assert.equal(result.summary.raw.Unavailable,200)
+ assert.equal(result.summary.gated['Extra hold'],100)
+})
