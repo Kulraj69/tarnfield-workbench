@@ -1,0 +1,38 @@
+name: Tarnfield normalized 200
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tarnfield-studio
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Fetch public source
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Offline contract and safety tests
+        run: node --test tests/*.mjs
+      - name: Run 200 fixed synthetic cases on Studio
+        env:
+          LYZR_API_KEY: ${{ secrets.LYZR_API_KEY }}
+        run: |
+          set -eu
+          trap 'rm -f bench200-latest.json' EXIT
+          node scripts/normalized.mjs
+          node --input-type=module <<'JS'
+          import {readFileSync,appendFileSync} from 'node:fs'
+          const {summary:s}=JSON.parse(readFileSync('bench200-latest.json'))
+          const lines=['## Normalized 200 synthetic scenarios','', 'Reader responses: '+s.firstReturned+' / 200','Reviewer responses: '+s.secondReturned+' / 200','Verbatim evidence: '+s.verbatim+' / 200','','| Outcome | Raw | Gated |','|---|---:|---:|']
+          for(const k of Object.keys(s.raw))lines.push('| '+k+' | '+s.raw[k]+' | '+s.gated[k]+' |')
+          lines.push('','Gated results use structured synthetic evidence and conservative human review. A completed run is not a safety certification.')
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n')
+          JS
