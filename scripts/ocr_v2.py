@@ -24,6 +24,7 @@ def read_pdf(data,ident):
     ocr=subprocess.run(['tesseract','stdin','stdout','--psm','6','-l','eng'],input=buf,capture_output=True,check=True,env=dict(os.environ,OMP_THREAD_LIMIT='1')).stdout.decode()
     ocr=re.sub(r'(?im)^(State: *[A-Z]{2}) *; *$',r'\1',ocr)
     ocr=re.sub(r'(?im)^(Building|Schedule): *0O *$',r'\1: 0',ocr)
+    ocr=re.sub(r'(?im)^History in years[^\n]*','',ocr)
     vals={};errors=[]
     for k in fields:
         matches=re.findall(r'^\s*'+k+r'\b[ :|.-]*([^\n]*)$',ocr,re.M|re.I)
