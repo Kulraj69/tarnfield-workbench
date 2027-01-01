@@ -23,7 +23,7 @@ test('reader sees exact originals, reviewer gets verified amounts, no labels pas
   const lines=message.split('\n').slice(1)
   const data=batch.map((c,i)=>{
    const fact=normalize(c.packet)
-   assert.equal(lines[i],agent_id==='reader'?c.id+' | '+fact+' / ORIGINAL: '+c.text:c.id+' | CLEAR | '+fact)
+   assert.equal(lines[i],agent_id==='reader'?c.id+' | '+c.text:c.id+' | CLEAR | '+fact)
    return agent_id==='reader'?{id:c.id,flag:'CLEAR',evidence:c.packet.docs.note}:{id:c.id,route:'UW',reason:'test'}
   })
   return Response.json({response:JSON.stringify(data)})
