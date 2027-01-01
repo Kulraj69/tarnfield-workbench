@@ -4,7 +4,7 @@ A broker submits two documents that agree on $9.41M. Two locations disagree by $
 
 This is a synthetic, single-browser product prototype for commercial property and general liability (GL) intake. No real submissions, credentials, third-party agent endpoints or outbound messages are needed.
 
-[Open the public demo](https://tarnfield-workbench.kulraj-1343.chatgpt.site) · [Compare Studio runs](https://tarnfield-workbench.kulraj-1343.chatgpt.site/#studio) · [Prompts and replication](STUDIO.md)
+[Open the public demo](https://kulraj69.github.io/tarnfield-workbench/) · [Compare Studio runs](https://kulraj69.github.io/tarnfield-workbench//#studio) · [Prompts and replication](STUDIO.md)
 
 ## What failed in Studio
 
