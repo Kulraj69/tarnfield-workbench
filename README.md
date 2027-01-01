@@ -1,5 +1,45 @@
 # Tarnfield Workbench
 
+## OCR challenge · 600 cases
+
+[Explore each route](https://kulraj69.github.io/tarnfield-workbench/ocr.html) · [Download the 200 scans](dist/scans.zip) · [Raw OCR and normalized fields](dist/scans.json) · [First live run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176166751) · [Retest](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176473643)
+
+Each set contains equal numbers of mandatory holds and complete submissions. **Reviewer** means the first valid Studio reviewer answer before the final gate. It already has considerable assistance from structured checks. **Final** retains evidence validation, reader vetoes and minimum authority. Compare like sets. Only the first 200 scan results were unseen.
+
+| Set | Decision | Exact | Extra holds | Missed holds | Too low | Too high |
+|---|---|---:|---:|---:|---:|---:|
+| Prior 400 | Reviewer | 347 | 21 | 19 | 10 | 3 |
+| Prior 400 | Final | 376 | 21 | 0 | 0 | 3 |
+| First 400 | Reviewer | 382 | 13 | 0 | 5 | 0 |
+| First 400 | Final | 377 | 23 | 0 | 0 | 0 |
+| Unseen scans | Reviewer | 175 | 11 | 0 | 13 | 1 |
+| Unseen scans | Final | 187 | 12 | 0 | 0 | 1 |
+| Revised 400 | Reviewer | 390 | 8 | 0 | 0 | 2 |
+| Revised 400 | Final | 390 | 8 | 0 | 0 | 2 |
+| Scan retest | Reviewer | 192 | 8 | 0 | 0 | 0 |
+| Scan retest | Final | 192 | 8 | 0 | 0 | 0 |
+
+All 29 previous missed holds and under-referrals reached the exact route on retest. No new errors of either kind appeared on the familiar set. The 13 under-referrals on the first unseen scans are a reason to retain final safeguards and human sign-off. Retest performance is descriptive on known files, with multiple simultaneous changes and one measured run per version.
+
+**Recovery record.** The second 600-case workflow failed its completeness check. D141–D145 returned invalid reader output after three tries. A [batch retry](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176791377) also failed. [Individual calls](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176892073) with the same prompts supplied the five missing pairs. Before recovery 395 familiar pairs returned, with 385 exact reviewer routes. The retest JSON preserves both failed attempts and the recovery run ID. No valid answer was replaced.
+
+### What changed
+
+The previous reviewer sometimes ignored a non-clear flag when a dollar value was available. The first revision withholds valuation on defective files and separates evidence defects from referral reasons. The retest adds explicit comparisons above $10M and $50M and an exception indicator. The reader gets a proposed fragment and checklist. The reviewer gets the reader flag and computed checks. Neither agent receives the reference route or OCR difference labels. No model weights were trained. The live requests use repository prompts with the existing two Studio agents. The demo is a replay.
+
+### Where OCR failed
+
+The [initial parser and prompts](https://github.com/Kulraj69/tarnfield-workbench/tree/eb3251d7fd8616d963971e13e8a08e8f18bc592f) were committed before drawing the seed. 200 synthetic, single-page, image-only PDFs vary 20 case families and five layouts on a fixed form. They simulate scans with stamps, skew, fax noise, shuffled lines and indentation. No real client files, handwriting or general layout recognition were tested.
+
+Tesseract 5.5.0 read rendered page images locally. The workflow verified the archive and frozen OCR hashes before Studio calls. Reference values were joined after parsing. Normalized values matched on 185/200 pages and 2,185/2,200 fields. Of 15 affected pages, 12 were stamped, two shuffled and one faxed. All 15 triggered the parser's uncertainty check. Including intentional blanks, 52 pages triggered it. Six complete submissions were consequently blocked. Uncertain input clears the loss-detail field to force a stop, so consult the OCR flags for the actual cause. Other template constants come from the known form. Recheck against the PDF before using any decision.
+
+### Reproduce
+
+Run `node --test tests/*.mjs` and `sha256sum -c scans.sha256`. For independent extraction in a scratch checkout, copy dist/scans.zip to scans.zip and run `python scripts/read_scans.py` with Tesseract English, PyMuPDF and Pillow installed. The parser writes dist/scans.json. OCR versions can change the result. [Generation script](scripts/create_scans.py) uses scan-seed.txt as its numeric argument and DejaVu Sans. The repository owner can dispatch Tarnfield OCR 600 for new Studio calls against frozen inputs. Responses can vary and consume credits.
+
+[First responses](dist/ocr-first.json) · [Retest responses](dist/ocr-result.json) · [Current request builder](scripts/triage.mjs) · [Reference values](scan-key.json)
+
+
 ## Document benchmark · 400 synthetic submissions
 
 [Compare decisions and download individual files](https://kulraj69.github.io/tarnfield-workbench/paired.html) · [Source archive](packets.zip) · [Extracted fields](dist/fresh.json) · [First run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53143454108) · [Retest](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53143824089) · [Five-case recovery](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53175348862)
