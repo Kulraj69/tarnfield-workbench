@@ -30,7 +30,9 @@ jobs:
           import {credentials} from './scripts/lyzr.mjs'
           import {evaluate} from './scripts/triage.mjs'
           const cases=JSON.parse(readFileSync('dist/fresh.json')).slice(140,145)
-          const s=await evaluate(cases,credentials(),r=>console.log('LIVE_ROW '+JSON.stringify(r)))
+          for(const c of cases){
+          const s=await evaluate([c],credentials(),r=>console.log('LIVE_ROW '+JSON.stringify(r)))
           console.log('LIVE_SCORE recovery',JSON.stringify(s))
-          if(s.valid!==5)process.exitCode=1
+          if(s.valid!==1)process.exitCode=1
+          }
           JS
