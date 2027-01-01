@@ -1,5 +1,28 @@
 # Tarnfield Workbench
 
+## 1,000 cases · incomplete live evaluation
+
+[Public comparison](https://kulraj69.github.io/tarnfield-workbench/thousand.html) · [Live run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53205103104) · [Recorded responses and errors](dist/thousand-result.json) · [400 new PDFs, east](dist/east.zip) · [west](dist/west.zip)
+
+**723 valid pairs. 277 unavailable after Studio HTTP 402.** All five jobs failed the completeness check. The table excludes missing answers, including mandatory holds that would otherwise get credit by default. The missing rows cluster late in the batches, so results may be biased. The two agents received structured assistance under the same conditions described below, with revised specialist wording. Reviewer and final outcome counts coincided.
+
+| Completed subset | Exact | Extra hold | Missed hold | Too low | Too high |
+|---|---:|---:|---:|---:|---:|
+| Previous, matching 428 | 413 | 13 | 0 | 0 | 2 |
+| Revised 428 | 408 | 17 | 0 | 0 | 3 |
+| New 295 | 254 | 40 | 0 | 0 | 1 |
+| Combined 723 | 662 | 57 | 0 | 0 | 4 |
+
+Eight previous excess holds were corrected, five remained, three were unavailable and twelve new ones appeared. All six previous OCR-related excess holds cleared. The overall regression argues against replacing the existing routing prompt on this evidence.
+
+### OCR evidence and scope
+
+- Margin stamp removal, numeric zero and punctuation handling fixed the 15 old page errors. All 200 familiar pages matched the 11 normalized fields including intentional blanks.
+- Six simulated layouts include ledger spreads, binder copies, endorsements, email printouts, carbon copies and renewal cards. They share a controlled schema and scenario families. They are newly seeded synthetic instances, not real broker records or wholly unseen layout families. [Preflight](preflight.json) identified a heading misread across an earlier diagnostic set. Its generator and seeds are archived. Only fresh instances went to Studio.
+- The first extraction matched all fields on 297/400 pages. Four pages with differences escaped parser flags. An offline cleanup of heading variants, punctuation and numeric spacing reached 386/400. It still missed 14 fields. No cleanup routes are claimed. Tesseract ran locally and the live workflow verified frozen hashes. Reference labels are joined after OCR for scoring.
+- Inspect [first extraction](scripts/ocr_v2.py), [cleanup](scripts/ocr_v3.py), [generator](scripts/layouts.py) and [agent inputs](scripts/thousand.mjs). Example offline reproduction from the repository root is `python scripts/ocr_v3.py dist/east.zip east-key.json /tmp/east-clean.json`. Use Pillow, PyMuPDF and Tesseract English. OCR text in the demo includes normalization.
+- Run `node scripts/report1000.mjs`, `node --test tests/*.mjs` and `node scripts/resume.mjs` offline. Once credits are available, the last command with `--live` and LYZR_API_KEY only retries missing pairs against original inputs. It emits separate records and stops at HTTP 402. Preserve the original capture for audit. The full workflow spends credits on all cases.
+
 ## OCR challenge · 600 cases
 
 [Explore each route](https://kulraj69.github.io/tarnfield-workbench/ocr.html) · [Download the 200 scans](dist/scans.zip) · [Raw OCR and normalized fields](dist/scans.json) · [First live run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176166751) · [Retest](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53176473643)
