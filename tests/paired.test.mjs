@@ -5,7 +5,7 @@ import {suite,gate} from '../dist/bench200.mjs'
 test('agent inputs independent of gold labels, include original and cross-checks',()=>{
  for(const c of suite){
   assert.deepEqual(inputs(c),inputs({...c,expected:'poison',family:'poison',expectedFlag:'poison'}))
-  assert.ok(inputs(c)[0][1].endsWith(c.text))
+  assert.ok(inputs(c)[0][1].includes(c.packet.docs.note))
  }
 })
 test('reader veto and evidence remain mandatory on all complete files',()=>{
