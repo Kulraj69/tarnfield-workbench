@@ -182,3 +182,22 @@ Optional synthetic regeneration requires Python with reportlab and openpyxl. Run
 
 Agree the guide, referral policy and late-arrival cutoff with underwriting. Validate extraction on unseen layouts with independently adjudicated labels. Use authenticated server roles and versioned source storage with access logging, retention and review. Integrate a read-only mailbox and shadow client adapter first. Halt on any falsely verified insured value, skipped mandatory referral, unauthorized action or missing evidence record. Assess total work across assistants and underwriters as well as response time.
 
+
+## Evidence Studio and outcome ledger — 2 Jan 2027
+
+The workbench now opens on an operations overview with a submission queue, citation-first Evidence Studio, original PDF preview with exact text highlight (where available), spreadsheet preview, a local decision/outcome ledger, and a reliability lab. Evidence revisions never silently overwrite prior decision snapshots. Outcomes are manual observations after a human quote/decline. The browser creates a SHA-256 chained export; this is not a trusted server ledger, real client data, a policy system, or tamper-proof persistence.
+
+**Recorded live Lyzr run unchanged:** 723 of 1,000 cases completed both agents; 277 hit HTTP 402. Original capture remains in `dist/thousand-result.json`. 662 exact final routes, 57 extra holds, zero missed holds/under-referrals, and four over-referrals among valid pairs. The public workbench does not make live calls.
+
+**Retrospective offline candidate:** multi-view OCR with deskewing, different scales/segmentation and targeted word-coordinate crop rereads. A strict consensus is required; disagreements stay blank and held. In the two frozen newer scan cohorts, exact matching of all 11 printed fields improved from 297/400 initially, to 386/400 after earlier cleanup, to 400/400 after consensus, with zero remaining flagged or silent discrepancies. The first 200 older scan cases had already reached 200/200. Across all 1,000 existing synthetic cases the independent offline route matched the evaluation key on all 1,000; zero extra holds, missed holds, under-referrals or over-referrals. This is a retrospective engineering result on known synthetic layouts, not an independent generalization study or a new Lyzr score. A separate non-binding rule identifies 18 contradictory reviewer holds suitable for human adjudication, all 18 local handoff suggestions agree with the frozen labels. Their historical routes and hold gate are not overridden.
+
+Reproduce:
+
+```sh
+# Python 3 + PyMuPDF, Pillow, numpy and Tesseract (eng).
+python scripts/ocr_v4.py east west
+node scripts/upgrade-report.mjs
+node --test tests/*.mjs
+```
+
+Inspect `dist/reliability.html`, `dist/upgrade-result.json`, `dist/{east,west}-consensus.json` and `tests/upgrade.test.mjs`. The extraction code has no access to the printed reference values until after reading; the inputs and layouts were previously observed during development. Fresh holdout documents and refreshed Lyzr credit are needed for a prospective end-to-end trial. Human sign-off is required regardless of model confidence.
