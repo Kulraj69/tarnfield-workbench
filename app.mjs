@@ -1,14 +1,16 @@
 import {reviewCheck,measurements,retest,summarizeRun,label,examples,score} from './studio.mjs'
-let studio=location.hash==='#studio',selected='M12',filterRun='all'
+let studio=location.hash==='#studio',selected='M12',filterRun='all',page=location.hash.slice(1)||'overview',focusEvidence=null
 import {compareChecks} from './evaluation.mjs'
 import {cases} from './cases.mjs'
 import {run,initial,apply,roles,people,cash,tier,labels,header,asOf} from './core.mjs'
 import {readFile} from './files.mjs'
+import {evidenceStudio,wireEvidence} from './evidence.mjs'
+import {ledger,verifyLedger,events,outcomeTypes} from './ledger.mjs'
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const key='tarnfield.v2',app=$('app'),dlg=$('dlg')
 let saved=localStorage.getItem(key),list=saved?JSON.parse(saved):cases.map(initial)
-let id=list[0].id,tab='Review',filter='all',search='',showAll=false,lab=false,timer
+let id=list[0].id,tab=page==='evidence'?'Sources':'Review',filter='all',search='',showAll=false,lab=page==='lab',timer
 const file=()=>list.find(c=>c.id===id)
 const notify=s=>{clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',3500)}
 const badge=(s,cl='')=>'<span class="tag '+cl+'">'+esc(s)+'</span>'
@@ -27,7 +29,9 @@ function queue(){
  $('queue').innerHTML=q.map(([c,a])=>'<button class="case" aria-current="'+(id===c.id)+'" data-act="case:'+c.id+'">'+row('<span class="mono">'+c.id+'</span>',status(c,a))+'<strong>'+esc(c.name)+'</strong><small>'+esc(c.broker)+' · '+c.wait+'h old</small></button>').join('')||'<p class="sub">No matching files.</p>'
 }
 function render(){
- $('desk').setAttribute('aria-pressed',!lab&&!studio);$('studio').setAttribute('aria-pressed',studio);$('lab').setAttribute('aria-pressed',lab)
+ for(const v of ['overview','desk','evidence','ledger','studio','lab'])$(v).setAttribute('aria-pressed',page===v)
+ if(page==='overview')return overview()
+ if(page==='ledger')return ledgerView()
  if(studio)return studioView()
  if(lab)return pilot()
  app.innerHTML='<div class="shell"><aside>'+row('<h2>Inbox</h2>','<small id="count"></small>')+'<button id="sweep" data-act="sweep">Check local files</button><input id="search" type="search" aria-label="Search submissions" placeholder="Find case or broker" value="'+esc(search)+'"><select id="filter" aria-label="Queue"><option value="all">All submissions</option><option value="ready">Ready for review</option><option value="gap">Needs evidence</option><option>Waiting on broker</option><option>Review</option><option>Quote</option><option>Decline</option></select><div id="queue"></div>'+tools(btn('New submission','new','link')+btn('Reset demo','reset','link'))+'</aside><main id="main"></main></div>'
@@ -43,15 +47,16 @@ function detail(){
  if(c.stage==='Intake')actions+=g?btn('Review request','Request','primary'):btn('Verify & prepare','Prepare','primary')
  if(c.stage==='Waiting on broker')actions+=btn('Broker reply','reply','primary')
  if(c.stage==='Review')actions+=btn('Review decision','decide','primary')
- if(['Quote','Decline'].includes(c.stage))actions+=btn('Export record','export','primary')
+ if(['Quote','Decline'].includes(c.stage))actions+=btn('Record outcome','outcome','primary')+btn('Export record','export')
  const totals=a.property?metric('Application total',cash(v?.totals[0]))+metric('Schedule total',cash(v?.totals[1])):metric('Annual sales',cash(Number(a.a['Annual sales'])||null))+metric('GL limit',cash(Number(a.a['GL limit'])||null))
  const title=row('<div><span class="mono">'+c.id+' / V'+c.revision+' · '+roles[c.owner].toUpperCase()+'</span><h1>'+esc(c.name)+'</h1><p class="sub">'+esc(c.broker)+' · '+esc(a.a.Coverage||'Coverage unknown')+' · '+esc(a.a.State)+' · '+c.wait+'h old</p></div>',tools(actions))
  if(c.stage==='Review'){headline=roles[c.owner]+' review · '+people[c.owner];if(c.owner>=a.target&&a.target>1)why='Referral received. Review the evidence and record your own decision.'}
  if(c.stage==='Waiting on broker'){headline='Waiting on the broker';why='The request is in the simulated outbox. Add a reply to reopen intake and run all checks again.'}
- if(['Quote','Decline'].includes(c.stage)){headline=c.stage+' recorded by '+c.history.at(-1).actor;why=c.history.at(-1).request.note}
+ if(['Quote','Decline'].includes(c.stage)){const decision=c.history.findLast(h=>['Quote','Decline'].includes(h.request.kind));headline=c.stage+' recorded by '+decision.actor;why=decision.request.note}
  const boxes='<section class="panel"><div class="metrics">'+totals+metric('Current stage',stage(c,a))+'</div><div class="call '+(g?'':'clear')+'"><span class="alert">'+(g?'!':'✓')+'</span><div><h2>'+esc(headline)+'</h2><p>'+esc(why)+'</p></div></div></section>'
- const tabs='<div class="tabs">'+['Review','Sources','Agent trace','Audit'].map(t=>'<button aria-pressed="'+(tab===t)+'" data-act="tab:'+t+'">'+t+(t==='Audit'?' ('+c.history.length+')':'')+'</button>').join('')+'</div>'
+ const tabs='<div class="tabs">'+['Review','Sources','Agent trace','Audit'].map(t=>'<button aria-pressed="'+(tab===t)+'" data-act="tab:'+t+'">'+(t==='Sources'?'Evidence Studio':t)+(t==='Audit'?' ('+c.history.length+')':'')+'</button>').join('')+'</div>'
  $('main').innerHTML=title+boxes+tabs+({'Review':review,'Sources':sources,'Agent trace':trace,'Audit':audit}[tab])(c,a)+'<p class="meta">Sandbox as of '+asOf+' · Local browser storage · Synthetic data only · No emails, quotes or policies are issued.</p>'
+ if(tab==='Sources'){wireEvidence(c,a,focusEvidence);focusEvidence=null}
 }
 function review(c,a){
  const v=a.values
@@ -67,10 +72,11 @@ function review(c,a){
  return out
 }
 const files={form:'application.pdf',loss:'claims.pdf',sheet:'values.xlsx',note:'cover.txt'}
-function sources(c,a){
+function oldSources(c,a){
  const orig=cases.find(x=>x.id===id)
  return panel(row('<h2>Current evidence</h2>',orig?btn('Read original files','reload'):'')+'<p class="sub">Line numbers refer to extracted text. Original downloads always show the first version.</p>'+Object.entries(labels).map(([k,name])=>'<details><summary>'+name+' · '+(c.docs[k]?'view text':'missing')+'</summary><pre>'+esc(c.docs[k].split('\n').map((l,i)=>(i+1)+'   '+l).join('\n'))+'</pre>'+(orig?.docs[k]?'<a download href="./packets/'+c.id+'/'+files[k]+'">Download original '+files[k]+'</a>':'')+'</details>').join(''))+panel('<h2>Field references</h2>'+a.sources.map(s=>row('<span>'+esc(s.label)+' · <b>'+esc(s.duplicate?'Repeated':s.value||'Missing')+'</b></span>','<small>'+labels[s.key]+' · line '+(s.line||'–')+'</small>')).join(''))
 }
+function sources(c,a){return evidenceStudio(c,a)+(cases.some(x=>x.id===c.id)?'<div class="tools" style="margin-bottom:16px">'+btn('Restore original source text','reload')+'</div>':'')}
 function trace(c,a){return panel(row('<h2>How the file was prepared</h2>',btn('Run checks again','run'))+'<p class="sub">Live browser computation · '+esc(a.guide)+'</p><br>'+a.trace.map(t=>'<div class="entry"><small>'+esc(t.agent)+'</small><h3>'+esc(t.tool)+'</h3><p>'+esc(t.result)+'</p></div>').join('')+'<details open><summary>How the classifier works</summary><p>Nearest-centroid text model trained on 15 synthetic phrases. The best match scores '+a.ml.score.toFixed(2)+' by cosine similarity. This is not a probability. Low margins trigger referral. A rule engine checks authority separately. No hosted LLM is called.</p></details>'+guideText)}
 function audit(c,a){
  return panel(row('<h2>Decision history</h2>',btn('Export JSON','export'))+'<p class="sub">Role simulation · The policy stand-in creates a new record for each prepared revision. Old evidence remains available.</p><br>'+[...c.history].reverse().map(h=>'<div class="entry"><small>'+esc(h.at)+' · v'+h.request.revision+'</small><h3>'+esc(h.actor)+' · '+h.request.kind+(h.to?' to '+h.to:'')+'</h3><p>'+esc(h.request.note)+'</p><details><summary>Evidence and advice · '+esc(h.assessment.recommendation)+'</summary><pre>'+esc(JSON.stringify({sources:h.sources,assessment:h.assessment},null,2))+'</pre></details>'+(h.record?'<details><summary>Policy record · '+esc(h.record.id)+'</summary><pre>'+esc(JSON.stringify(h.record,null,2))+'</pre></details>':'')+'</div>').join('')+'<div class="entry">Received from '+esc(c.broker)+' · synthetic inbox</div>')
@@ -86,9 +92,9 @@ async function save(next){
  const raw=JSON.stringify(next);localStorage.setItem(key,raw);saved=raw;list=next}
  if(navigator.locks)await navigator.locks.request(key,persist);else persist()
 }
-function dispatch(kind,c,role,note,docs){
- const e={id:c.id,key:crypto.randomUUID(),kind,revision:c.revision,role,note,docs}
- return save(list.map(x=>x.id===c.id?apply(x,{...e,studio:reviewCheck(c,run(c))}):x)).then(()=>{tab=['Request','Revise','Prepare','Refer'].includes(kind)?'Review':'Audit';filter='all';search='';render();notify(kind+' recorded locally')})
+function dispatch(kind,c,role,note,docs,outcome){
+ const e={id:c.id,key:crypto.randomUUID(),kind,revision:c.revision,role,note,docs,outcome}
+ return save(list.map(x=>x.id===c.id?apply(x,{...e,studio:reviewCheck(c,run(c))}):x)).then(()=>{page='desk';history.replaceState(null,'',location.pathname+'#desk');tab=['Request','Revise','Prepare','Refer'].includes(kind)?'Review':'Audit';filter='all';search='';render();notify(kind+' recorded locally')})
 }
 const rationale='<label for="reason">Reason for the record</label><textarea id="reason" placeholder="Explain the evidence and your judgment."></textarea>'
 const verify='<label><input type="checkbox" id="verified"> I checked the sources, operations and limits.</label>'
@@ -129,12 +135,17 @@ async function handle(k){
  const c=file(),a=run(c)
  if(k.startsWith('studio:')){selected=k.slice(7);filterRun='all';navigate('studio');return}
  if(k==='close')return dlg.close()
+ if(k==='go-ledger')return navigate('ledger')
+ if(k==='go-evidence')return navigate('evidence')
+ if(k==='go-desk')return navigate('desk')
+ if(k.startsWith('open:')){id=k.slice(5);filter='all';search='';return navigate('desk')}
+ if(k==='outcome')return modal('Record downstream outcome','<p>Manual observation for this synthetic decision. It does not change or issue coverage.</p><label for="outcomeType">Observed status</label><select id="outcomeType"><option value="">Choose outcome</option>'+outcomeTypes.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>'+rationale,async()=>{await dispatch('Outcome',c,c.owner,$('reason').value.trim(),undefined,$('outcomeType').value)},'Append outcome')
  if(k==='sweep')return sweep()
- if(k.startsWith('case:')){if(dlg.open)dlg.close();id=k.slice(5);tab='Review';showAll=false;queue();return detail()}
- if(k.startsWith('tab:')){tab=k.slice(4);return detail()}
+ if(k.startsWith('case:')){if(dlg.open)dlg.close();id=k.slice(5);tab=page==='evidence'?'Sources':'Review';showAll=false;queue();return detail()}
+ if(k.startsWith('tab:')){tab=k.slice(4);page=tab==='Sources'?'evidence':'desk';history.replaceState(null,'',location.pathname+'#'+page);return render()}
  if(k.startsWith('proof:')){
   const r=a.values.rows[Number(k.split(':')[1])]
-  return modal(r.site+' · '+r.field,['form','sheet'].map((x,i)=>'<h3>'+labels[x]+' · line '+(r.lines[i]||'missing')+'</h3><pre>'+header+'\n'+esc(c.docs[x].split('\n')[r.lines[i]-1]||'Site missing')+'</pre>').join('')+'<p>Amounts in USD. A conflict blocks preparation until the broker confirms the values.</p>')
+  focusEvidence={key:'form',line:r.lines[0]};return navigate('evidence')
  }
  if(k==='toggle'){showAll=!showAll;return detail()}
  if(k==='run'){detail();return notify('Recomputed '+a.trace.length+' steps from the current evidence.')}
@@ -164,12 +175,13 @@ async function handle(k){
  human(k,c,a)
 }
 document.addEventListener('click',e=>{const k=e.target.closest('[data-act]')?.dataset.act;if(k)handle(k).catch(e=>notify(e.message))})
-function navigate(page){
- studio=page==='studio';lab=page==='lab'
- history.replaceState(null,'',location.pathname+(studio?'#studio':''))
+function navigate(next){
+ studio=next==='studio';lab=next==='lab';page=next
+ if(next==='evidence')tab='Sources';else if(next==='desk')tab='Review'
+ history.replaceState(null,'',location.pathname+'#'+next)
  render();window.scrollTo(0,0)
 }
-for(const n of ['desk','studio','lab'])$(n).onclick=()=>navigate(n)
+for(const n of ['overview','desk','evidence','ledger','studio','lab'])$(n).onclick=()=>navigate(n)
 function pilot(){
  app.innerHTML='<main class="lab"><small>UNDERWRITING OPERATIONS / PILOT DESIGN</small><h1>How much work could we give back?</h1><p class="sub">Dana’s estimates are a planning baseline. The sliders are hypotheses to test in shadow mode.</p><section class="panel"><div class="metrics">'+metric('Submissions / month','1,200')+metric('Assistant time / file','45 min')+metric('First response','3 days')+'</div><div class="pad">About 480 arrive incomplete and 360 fall outside appetite. These groups can overlap. About 400 receive quotes and 100 are won. The nine sample files are not a representative sample.</div></section><div class="two">'+panel('<h2>Try a workload scenario</h2><label>Complete file · <span id="v1"></span> min<input type="range" id="m1" min="5" max="60" value="15"></label><label>Incomplete file · <span id="v2"></span> min<input type="range" id="m2" min="5" max="75" value="30"></label><label>Adoption · <span id="v3"></span>%<input type="range" id="m3" min="0" max="100" value="75"></label>')+panel('<h2>Monthly capacity released</h2><output id="hours" class="big"></output><div id="bars"></div><p class="sub" id="calc"></p>')+'</div>'+panel('<h2>Test the queue before promising speed</h2><p>Measure elapsed working time from the first complete packet to a human response with a decision or a substantive status and named next step. Exclude automated acknowledgments. Track incomplete files separately from original receipt to a specific request. Preserve original age to expose starvation.</p><p>Compare oldest-first with separate complete and follow-up queues. Log assistant touch time, waiting time, underwriter time, rework and same-day response rate. Review files across both lines and referral tiers.</p><h3>Proposed stop rule</h3><p>Pause handoffs after one incorrect verified value, unauthorized decision or missing audit snapshot. Reconcile the source with a second reviewer before restarting. Do not infer sales uplift from hours saved.</p>')+'</main>'
  const tests=compareChecks(),faults=tests.filter(t=>!t.expected)
@@ -185,7 +197,6 @@ function pilot(){
  $('calc').textContent=(saved/9).toFixed(1)+' hours per assistant per month. Non-adopters stay at 45 minutes. This excludes training costs and downstream review time.'}
  [1,2,3].forEach(i=>$('m'+i).oninput=calc);calc()
 }
-render()
 
 const readSource=async(c,k)=>{
   if(!cases.some(x=>x.id===c.id)||c.revision>1||!c.docs[k])return c.docs[k]
@@ -234,3 +245,28 @@ function studioView(){
   }catch{el.textContent='Live call failed or reached the run limit. No saved data substituted.'}finally{button.disabled=false}
  }
 }
+
+function overview(){
+ const assessed=list.map(c=>[c,run(c)]),needs=assessed.filter(([c,a])=>c.stage==='Intake'&&a.gaps.length),ready=assessed.filter(([c,a])=>c.stage==='Intake'&&!a.gaps.length),reviewing=list.filter(c=>c.stage==='Review'),done=list.filter(c=>['Quote','Decline'].includes(c.stage))
+ const card=(title,n,desc)=>'<div class="dash-card"><small>'+title+'</small><strong>'+n+'</strong><p>'+desc+'</p></div>'
+ const items=assessed.filter(([c])=>!['Quote','Decline'].includes(c.stage)).sort(([a],[b])=>b.wait-a.wait).slice(0,6)
+ app.innerHTML='<main class="overview"><div class="welcome"><div><div class="eyebrow">Underwriting operations</div><h1>Submission control center</h1><p class="sub">Reconcile evidence, route submissions to the right authority and record human decisions.</p></div>'+btn('Open submission desk','go-desk','primary')+'</div><div class="dash-metrics">'+card('Needs evidence',needs.length,'Incomplete intake')+card('Ready to prepare',ready.length,'Complete evidence')+card('In human review',reviewing.length,'Assigned decisions')+card('Closed decision',done.length,'Quote or decline recorded')+'</div><div class="dashboard-grid"><div>'+panel(row('<div><h2>Priority submissions</h2><p class="sub">Oldest first · synthetic inbox</p></div>',btn('View all','go-desk'))+items.map(([c,a])=>'<div class="dashrow"><div><small>'+esc(c.id)+' · '+c.wait+'h old</small><strong>'+esc(c.name)+'</strong><p class="sub">'+esc(a.gaps[0]||a.exceptions[0]||'Evidence complete')+'</p></div>'+status(c,a)+btn('Open','open:'+c.id)+'</div>').join(''))+panel('<h2>Decision safeguards</h2><div class="dash-pill"><b>Evidence before authority</b>Reconcile individual site values, current claims history, operations and limits. A missing field blocks preparation; a specialty risk routes to a senior signer.</div><div class="dash-pill"><b>Human sign-off</b>Agents prepare recommendations and evidence. No automatic quote, decline or policy issuance.</div>')+'</div><div>'+panel('<h2>Reliability lab</h2><p class="sub">Recorded Lyzr results and offline candidate are separate.</p><div class="dashrow"><div><strong>723 / 1,000</strong><small>Completed live pairs · credit limit</small></div><span class="tag warn">Partial</span></div><div class="dash-progress"><i style="width:72.3%"></i></div><div id="upgrade-metric" class="dashrow"><div>Loading offline results…</div></div><div class="quicklinks"><a href="./reliability.html">Explore reliability results <small>OCR, routing, individual cases</small></a><a href="./thousand.html">Original live run <small>Unmodified captured responses</small></a></div>')+panel('<h2>Workspaces</h2><div class="quicklinks">'+btn('Inspect evidence','go-evidence')+btn('Review outcome ledger','go-ledger')+'</div><p class="sub" style="margin-top:12px">All submissions and outcomes in this sandbox stay in your browser.</p>')+'</div></div></main>'
+ fetch('./upgrade-result.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(r=>{const el=$('upgrade-metric');if(el)el.innerHTML='<div><strong>'+r.total.Match+' / 1,000</strong><small>Exact offline candidate routes</small></div><span class="tag good">Offline</span>'}).catch(()=>{const el=$('upgrade-metric');if(el)el.textContent='Offline report unavailable'})
+}
+async function ledgerView(){
+ const all=events(list),closed=all.filter(x=>['Quote','Decline'].includes(x.kind)),outcomes=all.filter(x=>x.kind==='Outcome')
+ app.innerHTML='<main class="ledger-page"><div class="welcome"><div><div class="eyebrow">Decision governance</div><h1>Outcome ledger</h1><p class="sub">Trace every action to its source revision, signer and rationale. Record downstream outcomes after a human decision.</p></div><button id="ledger-export" class="primary">Export ledger JSON</button></div><div class="dash-metrics">'+[['Recorded events',all.length],['Human decisions',closed.length],['Outcome observations',outcomes.length],['Cases with history',new Set(all.map(x=>x.caseId)).size]].map(([k,v])=>'<div class="dash-card"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><p class="ledger-note">Browser-local synthetic records. A SHA-256 chained snapshot detects changes to the exported data, but is not a trusted signature, immutable server log or actual client outcome. Resetting the demo clears local history.</p><div class="ledger-controls"><input id="ledger-search" placeholder="Search case, signer, rationale" aria-label="Search ledger"><select id="ledger-kind" aria-label="Event type"><option value="">All events</option>'+[...new Set(all.map(x=>x.kind))].map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><button id="ledger-verify">Verify snapshot</button></div><p role="status" class="sub" id="ledger-state">Building local snapshot…</p><section class="panel pad" id="ledger-events"></section></main>'
+ const snapshot=await ledger(list)
+ if(page!=='ledger'||!$('ledger-events'))return
+ const renderRows=()=>{
+  const q=$('ledger-search').value.toLowerCase(),kind=$('ledger-kind').value
+  const filtered=snapshot.rows.filter(x=>(!kind||x.kind===kind)&&[x.name,x.caseId,x.actor,x.reason,x.outcome].join(' ').toLowerCase().includes(q)).reverse()
+  $('ledger-events').innerHTML=filtered.length?filtered.map(x=>'<article class="ledger-entry">'+row('<div><small>'+esc(x.at)+' · '+esc(x.caseId)+' / v'+x.revision+'</small><h3>'+esc(x.name)+' · '+esc(x.kind)+'</h3></div>',btn('Open file','open:'+x.caseId))+'<p>'+esc(x.actor)+' · '+esc(x.reason)+'</p>'+(x.outcome?'<p class="tag good">'+esc(x.outcome)+'</p>':'')+'<p class="sub">Assessment: '+esc(x.assessment)+' · Authority: '+esc(roles[x.authority])+'</p><p class="ledger-hash">Source SHA-256: '+esc(x.sourceHash)+'</p><details><summary>Evidence snapshot &amp; event hash</summary><pre>'+esc(JSON.stringify(x,null,2))+'</pre></details></article>').join(''):'<h2>No matching records</h2><p class="sub">Prepare a complete submission, then record a human decision or broker outcome. The ledger will update automatically.</p>'+btn('Go to submissions','go-desk','primary')
+ }
+ $('ledger-search').oninput=renderRows;$('ledger-kind').onchange=renderRows;renderRows()
+ $('ledger-state').textContent=snapshot.rows.length+' events · '+(snapshot.head?'head '+snapshot.head.slice(0,16)+'…':'empty snapshot')
+ $('ledger-verify').onclick=async()=>{$('ledger-state').textContent=(await verifyLedger(snapshot)?'Snapshot verified':'Verification failed')+' · '+snapshot.rows.length+' events'}
+ $('ledger-export').onclick=()=>{const link=document.createElement('a');link.download='tarnfield-outcome-ledger.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+}
+
+render()

@@ -1,4 +1,5 @@
 import {classify} from './model.mjs'
+import {outcomeTypes} from './ledger.mjs'
 export const asOf='2027-01-01',guide='TF-SAMPLE 1.0'
 export const roles=['Assistant','Underwriter','Senior underwriter','Chief underwriting officer']
 export const people=['Alex Chen','Sam Ortiz','Jordan Reed','Casey Morgan']
@@ -119,6 +120,8 @@ export function apply(c,e){
  }else if(kind==='Request'){
   if(role||!a.gaps.length||c.stage!=='Intake')throw Error('Only one request per incomplete revision.')
   n.stage='Waiting on broker'
+ }else if(kind==='Outcome'){
+  if(!['Quote','Decline'].includes(c.stage)||role!==c.owner||role<a.target||!outcomeTypes.includes(e.outcome))throw Error('A recorded decision, assigned signer and valid outcome are required.')
  }else if(kind==='Prepare'){
   if(role||a.gaps.length||c.stage!=='Intake')throw Error('Assistant and complete verified evidence required.')
   n.stage='Review';n.owner=1
