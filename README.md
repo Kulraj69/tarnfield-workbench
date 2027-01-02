@@ -1,5 +1,9 @@
 # Tarnfield Workbench
 
+[Open the submission inbox](https://tarnfield-workbench.kulraj-1343.chatgpt.site/) · [Inspect a conflicting amount](https://kulraj69.github.io/tarnfield-workbench/#evidence/TC-1055) · [Explore the evaluation](https://kulraj69.github.io/tarnfield-workbench/reliability.html)
+
+Use Ctrl or Command + K to jump to a file or workspace. Filter the inbox, star files, or switch between list and grid. The check button counts only visible submissions still in intake. Use **New submission → Use sample packet** to try an editable example. Evidence Studio brings flagged references to the top. Browser Back restores the previous view. Edits, stars and ledger entries stay in this browser on this origin. Use synthetic data only.
+
 ## 1,000 cases · incomplete live evaluation
 
 [Public comparison](https://kulraj69.github.io/tarnfield-workbench/thousand.html) · [Live run](https://github.com/Kulraj69/tarnfield-workbench/actions/runs/53205103104) · [Recorded responses and errors](dist/thousand-result.json) · [400 new PDFs, east](dist/east.zip) · [west](dist/west.zip)
@@ -138,13 +142,13 @@ Use a current Chromium browser with local storage enabled. Run from the project 
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Open http://127.0.0.1:8080. Select **Check local files**. The initial nine submissions should produce four complete files and five requests for evidence. A source hold indicates a read error or different extracted content. If an attachment cannot be parsed, inspect it manually and supply a verified revision. Use synthetic files only.
+Open http://127.0.0.1:8080. Select **Check 9 files** in a fresh workspace. The initial nine submissions should produce four complete files and five requests for evidence. A source hold indicates a read error or different extracted content. If an attachment cannot be parsed, inspect it manually and supply a verified revision. Use synthetic files only.
 
 1. Open TC-1048. Inspect the two lines and source documents. Review the request and record it in the simulated outbox.
-2. Choose Broker reply, load a sample correction, inspect the edit and save a new revision. This button simulates a broker confirming the application amounts. A real assistant must obtain evidence first.
+2. Choose Add broker reply, load a sample correction, inspect the edit and save a new revision. This button simulates a broker confirming the application amounts. A real assistant must obtain evidence first.
 3. Verify and prepare the file. Give a reason, check the attestation and hand it to an underwriter. Record a reasoned human decision. Export the history in Audit.
 4. Open TC-1055. The two amounts would route to different people. TC-1072 exercises a referral below $10M. TC-1068 requires the chief.
-5. In Pilot lab compare the two validators against 11 authored examples. Change adoption and minutes to see capacity estimates. The lab is independent of inbox edits.
+5. In Pilot planner compare the two validators against 11 authored examples. Change adoption and minutes to see capacity estimates. The lab is independent of inbox edits.
 
 ## Assumptions and boundaries
 
@@ -185,7 +189,7 @@ Agree the guide, referral policy and late-arrival cutoff with underwriting. Vali
 
 ## Evidence Studio and outcome ledger — 2 Jan 2027
 
-The workbench now opens on an operations overview with a submission queue, citation-first Evidence Studio, original PDF preview with exact text highlight (where available), spreadsheet preview, a local decision/outcome ledger, and a reliability lab. Evidence revisions never silently overwrite prior decision snapshots. Outcomes are manual observations after a human quote/decline. The browser creates a SHA-256 chained export; this is not a trusted server ledger, real client data, a policy system, or tamper-proof persistence.
+The workbench now opens on a filterable submission inbox, citation-first Evidence Studio, original PDF preview with exact text highlight (where available), spreadsheet preview, a local decision/outcome ledger, and a reliability lab. Evidence revisions never silently overwrite prior decision snapshots. Outcomes are manual observations after a human quote/decline. The browser creates a SHA-256 chained export; this is not a trusted server ledger, real client data, a policy system, or tamper-proof persistence.
 
 **Recorded live Lyzr run unchanged:** 723 of 1,000 cases completed both agents; 277 hit HTTP 402. Original capture remains in `dist/thousand-result.json`. 662 exact final routes, 57 extra holds, zero missed holds/under-referrals, and four over-referrals among valid pairs. The public workbench does not make live calls.
 

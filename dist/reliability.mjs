@@ -12,7 +12,16 @@ async function main(){
   $('case-detail').innerHTML='<h3>'+esc(x.id)+' · '+names[x.cohort]+'</h3><p class="sub">Evaluation key: '+esc(x.expected)+'</p><div class="dashrow"><span>Recorded final</span><b>'+esc(x.live||'Unavailable')+'</b></div><div class="dashrow"><span>Offline candidate</span><b>'+esc(x.local)+' · '+esc(x.localResult)+'</b></div><div class="dashrow"><span>OCR status</span><b>'+esc(x.uncertain?.join(', ')||'No unresolved fields')+'</b></div>'+(x.handoff?'<p class="dash-pill">'+esc(x.handoff.kind)+' · '+esc(x.handoff.reason)+'</p>':'')+(x.ocrDifferences?'<p class="sub">Prior OCR discrepancies: '+esc(x.oldDifferences.join(', ')||'none')+'<br>Candidate discrepancies: '+esc(x.ocrDifferences.join(', ')||'none')+'</p>':'')+'<div id="case-source"></div>'
   if(['east','west'].includes(x.cohort))fetchJSON('./'+x.cohort+'-consensus.json').then(a=>{const el=$('case-source');if(!el||$('case-detail').querySelector('h3')?.textContent.split(' · ')[0]!==x.id)return;const r=a.find(y=>y.id===x.id);el.innerHTML='<details><summary>OCR views &amp; consensus votes</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:350px;overflow:auto">'+esc(JSON.stringify({fields:r.fields,votes:r.votes,primary:r.ocr,alternate:r.alternate,third:r.third,crop:r.crop},null,2))+'</pre></details><a href="./'+x.cohort+'.zip" download>Download source PDF cohort</a>'})
  }
- function filter(){const q=$('case-query').value.toLowerCase(),set=rows.filter(x=>pred[$('case-filter').value](x)&&x.id.toLowerCase().includes(q));$('case-count').textContent=set.length+' of '+rows.length+' cases';$('case-list').innerHTML=set.map(x=>'<button class="citation" data-case="'+esc(x.id)+'"><b>'+esc(x.id)+'</b><small>'+esc(x.liveResult)+' → '+esc(x.localResult)+'</small></button>').join('');$('case-detail').textContent='No matching cases';$('case-list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('case-list').querySelectorAll('button').forEach(y=>y.setAttribute('aria-pressed',String(y===b)));detail(set[i])});$('case-list').querySelector('button')?.click()}
- $('case-filter').onchange=filter;$('case-query').oninput=filter;filter()
+ $('case-list').insertAdjacentHTML('beforebegin','<div id="case-pager"><button id="case-prev">Previous</button><span id="case-range" role="status"></span><button id="case-next">Next</button></div>')
+ const group=document.createElement('div')
+ $('case-pager').before(group);group.append($('case-pager'),$('case-list'))
+ function filter(start=0){const q=$('case-query').value.toLowerCase(),set=rows.filter(x=>pred[$('case-filter').value](x)&&x.id.toLowerCase().includes(q));$('case-count').textContent=set.length+' of '+rows.length+' cases';
+ const size=25,chunk=set.slice(start,start+size)
+ $('case-range').textContent=set.length?(start+1)+'–'+(start+chunk.length)+' / '+set.length:'0 matches'
+ $('case-prev').disabled=start===0;$('case-next').disabled=start+size>=set.length
+ $('case-prev').onclick=()=>filter(start-size);$('case-next').onclick=()=>filter(start+size)
+ $('case-list').scrollTop=0
+ $('case-list').innerHTML=chunk.map(x=>'<button class="citation" data-case="'+esc(x.id)+'"><b>'+esc(x.id)+'</b><small>'+esc(x.liveResult)+' → '+esc(x.localResult)+'</small></button>').join('');$('case-detail').textContent='No matching cases';$('case-list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{$('case-list').querySelectorAll('button').forEach(y=>y.setAttribute('aria-pressed',String(y===b)));detail(chunk[i])});$('case-list').querySelector('button')?.click()}
+ $('case-filter').onchange=()=>filter();$('case-query').oninput=()=>filter();filter()
 }
 main().catch(e=>{$('report').textContent='Unable to load evaluation data. Refresh to retry.';console.error(e)})
